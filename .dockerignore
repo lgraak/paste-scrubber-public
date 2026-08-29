@@ -1,0 +1,21 @@
+# Keep the build context allowlisted. The final image copies only the wheel and
+# its locked runtime dependencies, but excluded content should not reach the
+# builder either.
+**
+!Dockerfile
+!.dockerignore
+!pyproject.toml
+!requirements-runtime.lock
+!README.md
+!src/
+!src/paste_scrubber/
+!src/paste_scrubber/*.py
+!src/paste_scrubber/static/
+!src/paste_scrubber/static/*.css
+!src/paste_scrubber/static/*.html
+!src/paste_scrubber/static/*.js
+!tools/
+!tools/gitleaks-helper/
+!tools/gitleaks-helper/go.mod
+!tools/gitleaks-helper/go.sum
+!tools/gitleaks-helper/main.go

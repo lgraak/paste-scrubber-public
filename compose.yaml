@@ -1,0 +1,22 @@
+services:
+  paste-scrubber:
+    image: ghcr.io/lgraak/paste-scrubber-public:v1.0.2
+    ports:
+      - "127.0.0.1:8080:8000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: "1m"
+        max-file: "1"
+        compress: "false"

@@ -1,0 +1,38 @@
+# Architecture
+
+Paste Scrubber is deliberately small:
+
+```text
+Browser working buffer
+        |
+        | POST /api/scan (bounded complete text)
+        v
+Stateless FastAPI boundary
+        |
+        +--> one-shot Gitleaks v8.30.1 helper (primary Tier 1)
+        +--> supplemental Tier 1 detectors
+        +--> Tier 2 context detectors
+        |
+        v
+Content-free finding metadata with exact UTF-16 ranges
+```
+
+The browser buffer is the canonical source. Scanning never parses,
+pretty-prints, normalizes, or reserializes the submitted text. Findings refer
+to half-open UTF-16 ranges in that original buffer, matching browser indexing.
+
+The backend retains no scan history or user session state. Static frontend
+assets are packaged with the application. Normal scanning requires no runtime
+network access, database, queue, cache, cloud API, remote asset, or persistent
+volume.
+
+The primary scanner is a small Go helper embedding the pinned upstream
+Gitleaks v8.30.1 rule corpus. It receives one bounded complete UTF-8 buffer on
+stdin and emits schema-versioned numeric ranges and static rule identifiers.
+It does not use submitted-content temporary files or a Gitleaks report file.
+The Python parent bounds concurrency, queue time, runtime, output, and finding
+work, validates every result and range, and fails closed.
+
+The public container is multi-stage, non-root, and contains the helper's
+required upstream Gitleaks license. The default Compose boundary publishes the
+application only on `127.0.0.1:8080` with no persistent mounts.

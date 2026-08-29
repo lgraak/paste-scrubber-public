@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Paste Scrubber</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Local review workspace</p>
+        <h1>Paste Scrubber</h1>
+        <p class="lede">
+          Text remains in this page until you explicitly scan it. Detection is
+          intentionally narrow, so an empty result does not prove the text safe.
+        </p>
+      </header>
+
+      <section class="workspace" aria-labelledby="workspace-heading">
+        <h2 id="workspace-heading">Working buffer</h2>
+        <label for="source-text">Text to review</label>
+        <textarea
+          id="source-text"
+          rows="18"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        ></textarea>
+
+        <div class="actions">
+          <button id="scan-button" type="button">Scan</button>
+          <button id="destroy-button" class="secondary" type="button">Destroy</button>
+        </div>
+
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="results" aria-labelledby="findings-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="findings-heading">Findings</h2>
+            <label class="context-toggle" for="show-context">
+              <input id="show-context" type="checkbox" checked>
+              Show contextual information
+            </label>
+          </div>
+          <span id="finding-count" aria-live="polite"></span>
+        </div>
+        <div id="findings"></div>
+      </section>
+    </main>
+  </body>
+</html>

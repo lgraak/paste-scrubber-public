@@ -1,0 +1,50 @@
+name: Bug report
+description: Report reproducible incorrect behavior using synthetic data only
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste real secrets or private infrastructure details into a public issue. Use synthetic, sanitized examples. Report security vulnerabilities through GitHub Private Vulnerability Reporting instead.
+  - type: input
+    id: version
+    attributes:
+      label: Release/version
+      placeholder: v1.0.2
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Firefox 145, Chrome 151, or not applicable
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Docker/platform
+      placeholder: Docker version, host OS, linux/amd64 or linux/arm64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Use only synthetic or sanitized input.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true

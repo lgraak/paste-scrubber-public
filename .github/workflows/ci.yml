@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: tools/gitleaks-helper/go.mod
+          cache-dependency-path: tools/gitleaks-helper/go.sum
+      - name: Install test dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Build primary scanner helper
+        working-directory: tools/gitleaks-helper
+        run: go build -trimpath -o "$RUNNER_TEMP/paste-scrubber-gitleaks-helper" .
+      - name: Run Python tests
+        env:
+          PASTE_SCRUBBER_GITLEAKS_HELPER: ${{ runner.temp }}/paste-scrubber-gitleaks-helper
+        run: python -m pytest
+      - name: Compile Python sources and tests
+        run: python -m compileall -q src tests
+      - name: Validate installed dependencies
+        run: python -m pip check
+      - name: Validate locked runtime dependencies
+        run: python -m pip install --dry-run --require-hashes --requirement requirements-runtime.lock
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: tools/gitleaks-helper/go.mod
+          cache-dependency-path: tools/gitleaks-helper/go.sum
+      - name: Verify modules
+        working-directory: tools/gitleaks-helper
+        run: go mod verify
+      - name: Test helper
+        working-directory: tools/gitleaks-helper
+        run: go test ./...
+      - name: Vet helper
+        working-directory: tools/gitleaks-helper
+        run: go vet ./...
+
+  public-tree-secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - name: Scan repository with pinned Gitleaks
+        run: >-
+          docker run --rm
+          -v "$PWD:/repo"
+          ghcr.io/gitleaks/gitleaks:v8.30.1
+          detect --source=/repo --redact --no-banner
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4
+      - uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4
+      - name: Validate Compose
+        run: docker compose config --quiet
+      - name: Build amd64 and arm64 images
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          tags: paste-scrubber:ci
