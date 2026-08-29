@@ -330,7 +330,7 @@ def test_browser_web_data_does_not_store_submitted_value(tmp_path: Path) -> None
         server_root
     )
     profile_directory = tmp_path / "browser-profile"
-    browser_temporary_directory = tmp_path / "browser-temporary-directory"
+    browser_temporary_directory = tmp_path / "browser-tmp"
     browser_temporary_directory.mkdir()
     browser_environment = os.environ.copy()
     browser_environment.update(
@@ -578,7 +578,7 @@ def test_browser_lifecycle_and_controlled_profile_non_persistence(
         server_root
     )
     profile_directory = tmp_path / "browser-profile"
-    browser_temporary_directory = tmp_path / "browser-temporary-directory"
+    browser_temporary_directory = tmp_path / "browser-tmp"
     browser_temporary_directory.mkdir()
     requested_urls: list[str] = []
     browser_environment = os.environ.copy()

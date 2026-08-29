@@ -39,7 +39,7 @@ jobs:
       - name: Run Python tests
         env:
           PASTE_SCRUBBER_GITLEAKS_HELPER: ${{ runner.temp }}/paste-scrubber-gitleaks-helper
-        run: python -m pytest --basetemp "$RUNNER_TEMP/pytest"
+        run: python -m pytest --basetemp /tmp/p
       - name: Compile Python sources and tests
         run: python -m compileall -q src tests
       - name: Validate installed dependencies
