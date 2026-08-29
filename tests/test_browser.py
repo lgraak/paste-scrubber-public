@@ -21,6 +21,12 @@ BROWSER_CANDIDATES = (
 
 
 def browser_executable() -> Path:
+    configured = os.environ.get("PASTE_SCRUBBER_BROWSER_EXECUTABLE")
+    if configured:
+        candidate = Path(configured)
+        if candidate.is_file():
+            return candidate
+        raise AssertionError("configured browser executable does not exist")
     for candidate in BROWSER_CANDIDATES:
         if candidate.exists():
             return candidate
