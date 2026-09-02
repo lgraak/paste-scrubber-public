@@ -205,6 +205,23 @@ def test_structured_findings_are_rendered_without_content_excerpt(page: Page) ->
     assert "😀" not in page.locator("#findings").text_content()
 
 
+def test_html_and_script_looking_source_is_inert_text(page: Page) -> None:
+    fixture = (
+        '<script>globalThis.pasteScrubberExecuted = true</script>\n'
+        '<img src=x onerror="globalThis.pasteScrubberExecuted = true">\n'
+        '<a href="javascript:globalThis.pasteScrubberExecuted = true">link</a>'
+    )
+    source = page.locator("#source-text")
+    source.fill(fixture)
+
+    page.locator("#scan-button").click()
+    page.locator("#status").get_by_text("Scan complete", exact=False).wait_for()
+
+    assert source.input_value() == fixture
+    assert page.evaluate("() => globalThis.pasteScrubberExecuted") is None
+    assert page.locator("#source-text script, #source-text img, #source-text a").count() == 0
+
+
 def test_primary_scanner_failure_never_renders_a_clean_result(page: Page) -> None:
     page.route(
         "**/api/scan",

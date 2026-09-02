@@ -8,6 +8,8 @@ assistants. Paste Scrubber provides a local review boundary before that step.
 
 1. The browser keeps the original paste as the canonical working buffer.
 2. An explicit Scan action sends the complete bounded buffer to the local API.
+   The complete encoded body must arrive within 60 seconds; partial input is
+   rejected content-free and is never scanned.
 3. The pinned Gitleaks v8.30.1 corpus scans the whole buffer in one helper
    invocation. A Paste Scrubber-owned generic secret-assignment rule adds
    narrow coverage for strongly secret-bearing identifiers, including an
@@ -28,3 +30,4 @@ Paste Scrubber does not parse and regenerate YAML, JSON, logs, or any other
 format. Characters outside future explicitly approved replacement spans must
 remain byte-for-byte and browser-character-for-browser-character unchanged.
 The current v1.0.2 release scans and reviews; it does not perform redaction.
+The unpublished v1.0.3 security-correction candidate preserves that boundary.

@@ -26,6 +26,12 @@ assets are packaged with the application. Normal scanning requires no runtime
 network access, database, queue, cache, cloud API, remote asset, or persistent
 volume.
 
+The API applies the existing encoded-size bound while receiving the stream and
+one 60-second elapsed deadline to receipt of the complete body. An incomplete
+body receives a content-free HTTP 408 with `Connection: close`; scanning never
+starts on partial input. The deadline does not buffer submitted content to disk
+or alter the canonical source.
+
 The primary scanner is a small Go helper embedding the pinned upstream
 Gitleaks v8.30.1 rule corpus. It receives one bounded complete UTF-8 buffer on
 stdin and emits schema-versioned numeric ranges and static rule identifiers.

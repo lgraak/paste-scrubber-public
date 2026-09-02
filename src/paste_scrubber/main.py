@@ -20,6 +20,7 @@ from paste_scrubber.scanner import (
 )
 
 MAX_REQUEST_BODY_BYTES = 262_144
+REQUEST_BODY_TIMEOUT_SECONDS = 60.0
 STATIC_DIRECTORY = Path(__file__).with_name("static")
 LOGGER = logging.getLogger("paste_scrubber")
 
@@ -62,6 +63,10 @@ class RequestTooLarge(Exception):
     pass
 
 
+class RequestBodyTimeout(Exception):
+    pass
+
+
 def validate_findings(text: str, items: object) -> list[Finding]:
     if not isinstance(items, (list, tuple)):
         raise ValueError("detector output must be a finite finding sequence")
@@ -91,10 +96,14 @@ async def read_bounded_body(request: Request) -> bytes:
             raise RequestTooLarge
 
     body = bytearray()
-    async for chunk in request.stream():
-        if len(body) + len(chunk) > MAX_REQUEST_BODY_BYTES:
-            raise RequestTooLarge
-        body.extend(chunk)
+    try:
+        async with asyncio.timeout(REQUEST_BODY_TIMEOUT_SECONDS):
+            async for chunk in request.stream():
+                if len(body) + len(chunk) > MAX_REQUEST_BODY_BYTES:
+                    raise RequestTooLarge
+                body.extend(chunk)
+    except TimeoutError as error:
+        raise RequestBodyTimeout from error
     return bytes(body)
 
 
@@ -134,6 +143,19 @@ async def scan(request: Request):
 
     try:
         body = await read_bounded_body(request)
+    except RequestBodyTimeout:
+        return JSONResponse(
+            status_code=408,
+            headers={"Connection": "close"},
+            content={
+                "error": {
+                    "code": "request_body_timeout",
+                    "message": (
+                        "Request body was not received within the 60-second limit."
+                    ),
+                }
+            },
+        )
     except RequestTooLarge:
         return error_response(
             413,

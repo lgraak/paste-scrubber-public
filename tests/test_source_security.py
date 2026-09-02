@@ -49,6 +49,8 @@ def test_application_has_no_content_file_or_yaml_processing_path() -> None:
         "yaml.safe_dump",
         "import yaml",
         "from yaml",
+        "sqlite3",
+        "sqlalchemy",
     )
 
     for token in forbidden:
@@ -87,3 +89,13 @@ def test_gitleaks_boundary_has_no_shell_source_argument_or_helper_child_path() -
     assert "communicate(" not in client
     assert "os/exec" not in helper
     assert "net/http" not in helper
+
+
+def test_submitted_text_cannot_select_a_path_or_outbound_destination() -> None:
+    application = (PACKAGE / "main.py").read_text(encoding="utf-8")
+    javascript = (STATIC / "app.js").read_text(encoding="utf-8")
+
+    assert "request.stream()" in application
+    assert "open(" not in application
+    assert 'fetch("/api/scan"' in javascript
+    assert "fetch(canonicalText" not in javascript

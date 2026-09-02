@@ -10,6 +10,10 @@ Paste Scrubber is a local, self-hosted preflight scanner for terminal output,
 logs, configuration, command results, and other text before you paste it into
 an AI assistant, issue tracker, chat, email, or another external destination.
 
+The repository currently contains the unpublished v1.0.3 security-correction
+candidate. It adds a 60-second total request-body deadline and a digest-bound
+release gate. No v1.0.3 image or release is implied by this source state.
+
 ![Paste Scrubber v1.0.2 showing separate Secrets and Context review areas](assets/screenshots/paste-scrubber-v1.0.2.png)
 
 > **A scan with zero findings does not prove the text contains no secrets.**
@@ -27,6 +31,7 @@ Paste -> Scan -> Review Secrets + Context -> Copy onward if comfortable -> Destr
 | Exact source preservation | Scanning reports ranges in the original text; it does not parse or rewrite it. |
 | Context warnings | Potentially identifying addresses, paths, domains, and related text are shown separately. |
 | Fail closed | A failed or unavailable primary secret scanner cannot produce a clean result. |
+| Bounded request receipt | The complete encoded body must arrive within 60 seconds or the API returns a content-free 408 and closes the connection. |
 | No intentional persistence | The app keeps no scan history or backend sessions and uses no persistent data volume. |
 | Local by default | The public Compose file binds only to `127.0.0.1`. |
 

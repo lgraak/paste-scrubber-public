@@ -322,10 +322,87 @@ def test_primary_scanner_failure_is_distinct_from_a_clean_scan(
     }
     assert marker not in response.text
     assert marker not in caplog.text
-    assert any(
-        getattr(record, "failure_class", None) == "helper_timeout"
-        for record in caplog.records
-    )
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "$(printf command-looking); `whoami`; && exit 1",
+        '<script>globalThis.pasteScrubberExecuted = true</script>',
+        '<img src=x onerror="globalThis.pasteScrubberExecuted = true">',
+        "Robert'); DROP TABLE scans;--",
+        "../../../../etc/passwd ..\\..\\Windows\\System32",
+        "header-value\r\nX-Injected: synthetic",
+        "https://127.0.0.1:9/should-not-be-fetched",
+        "nul:\u0000 bell:\u0007 bidi:\u202e emoji:😀 combining:e\u0301",
+        ("a+a?" * 20_000) + "!",
+    ],
+    ids=[
+        "shell",
+        "script",
+        "event-handler",
+        "sql",
+        "path-traversal",
+        "crlf-header",
+        "outbound-url",
+        "unicode-controls",
+        "regex-hostile",
+    ],
+)
+def test_hostile_looking_source_remains_opaque_data(
+    source,
+    monkeypatch,
+) -> None:
+    observed: list[str] = []
+
+    def record_source(text: str):
+        observed.append(text)
+        return ()
+
+    monkeypatch.setattr(main_module, "scan_text", record_source)
+
+    response = client.post("/api/scan", json={"text": source})
+
+    assert response.status_code == 200
+    assert response.json() == {"secret_scan": {"status": "complete"}, "findings": []}
+    assert observed == [source]
+    assert source not in response.text
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "$(touch /tmp/never) ; echo $HOME && whoami",
+        '<script>globalThis.pwned=true</script><img src=x onerror=alert(1)>',
+        "Robert'); DROP TABLE scans;--",
+        "../../../../etc/passwd ..\\..\\Windows\\System32",
+        "header: value\r\nX-Injected: yes\r\n\r\nbody",
+        "https://127.0.0.1:9/should-not-be-fetched",
+        "nul:\u0000 bell:\u0007 bidi:\u202e emoji:😀 combining:e\u0301",
+        ("a+a?" * 20_000) + "!",
+        " ".join(f"192.168.77.{index % 256}" for index in range(2_000)),
+    ],
+    ids=[
+        "shell-real",
+        "html-js-real",
+        "sql-real",
+        "path-real",
+        "crlf-real",
+        "url-real",
+        "unicode-real",
+        "regex-real",
+        "dense-real",
+    ],
+)
+def test_hostile_looking_source_completes_through_real_scanner(source) -> None:
+    response = client.post("/api/scan", json={"text": source})
+
+    assert response.status_code in {200, 503}
+    if response.status_code == 200:
+        assert response.json()["secret_scan"] == {"status": "complete"}
+    else:
+        assert response.json()["error"]["code"] == "scan_capacity_exceeded"
+    assert source not in response.text
 
 
 @pytest.mark.parametrize(

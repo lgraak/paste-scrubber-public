@@ -26,7 +26,14 @@ The design must keep the derived buffer in browser memory only, merge
 overlapping secret spans, leave Tier 2 context visible by default, rescan the
 sanitized copy before declaring it ready, clear both buffers on Destroy, and
 avoid parse/reserialize transformations. This is future work and is not part of
-v1.0.2.
+v1.0.2 or the v1.0.3 security-correction candidate.
+
+## v1.0.3 security-correction candidate
+
+The local source candidate bounds complete request-body receipt and changes the
+release workflow to accept the exact multi-architecture candidate digest before
+promoting a friendly version tag, attesting it, or creating a GitHub Release.
+The candidate is not yet published or deployed.
 
 ## Other planned work
 

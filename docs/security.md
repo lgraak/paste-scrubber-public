@@ -31,6 +31,10 @@ primary-scanner failure into a clean result. Findings use exact ranges in the
 unchanged canonical source; Paste Scrubber does not parse or reserialize the
 input.
 
+Request receipt is also bounded: the existing encoded-size limit is enforced
+while streaming, and one 60-second deadline covers receipt of the complete
+body. A timeout returns content-free HTTP 408 and closes the connection.
+
 ## Deployment limits
 
 The public Compose file binds to localhost and applies common container

@@ -62,7 +62,7 @@ RUN chmod 0555 /usr/share/doc/paste-scrubber \
         --no-index \
         --no-deps \
         --find-links=/tmp/wheels \
-        paste-scrubber==1.0.2 \
+        paste-scrubber==1.0.3 \
     && python -m pip uninstall --yes pip setuptools wheel \
     && rm -rf /tmp/requirements-runtime.lock /tmp/wheels
 

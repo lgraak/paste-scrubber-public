@@ -23,7 +23,7 @@ chat, or other destination is outside the trusted review boundary.
 | Findings point at the wrong text | Complete-buffer scanning plus validated UTF-8 to browser UTF-16 ranges. |
 | Scanning changes source | Browser buffer remains canonical; no parse/reserialize path. |
 | Submitted text is persisted | No database, session state, content files, persistent browser APIs, or data volume; content-free logging. |
-| Resource exhaustion | Bounded input, findings, queue, processes, time, stdout, stderr, memory, CPU, and PIDs. |
+| Resource exhaustion | Bounded input and a 60-second complete-body deadline, plus bounded findings, queue, processes, scanner time, stdout, stderr, memory, CPU, and PIDs. |
 | Runtime escape or host modification | Non-root image, read-only filesystem, all capabilities dropped, no-new-privileges, no mounts. |
 | Accidental network exposure | Compose binds only to `127.0.0.1` by default. |
 
@@ -35,3 +35,10 @@ process data. RAM, swap, clipboard history, crash dumps, and unrelated
 diagnostics are not controlled or forensically erased by Paste Scrubber.
 Changing the default bind address introduces new authentication, transport,
 network-policy, and operational risks that this repository does not automate.
+
+`rate limiting recommended as future hardening`. It is not required for this
+candidate: localhost is the default, existing capacity and work limits remain,
+and the body deadline bounds each admitted slow request. Correct per-client
+limits behind reverse proxies require a trusted client-IP boundary and can
+penalize NAT/shared clients, so they belong at a deliberately configured outer
+proxy rather than in this release correction.
