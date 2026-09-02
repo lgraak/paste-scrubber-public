@@ -33,7 +33,10 @@ v1.0.2 or the v1.0.3 security-correction candidate.
 The local source candidate bounds complete request-body receipt and changes the
 release workflow to accept the exact multi-architecture candidate digest before
 promoting a friendly version tag, attesting it, or creating a GitHub Release.
-The candidate is not yet published or deployed.
+It also corrects the owned rule for Docker Compose list-form environment
+assignments and terminal `PASS` credential segments without adding a YAML
+parser. The original candidate was paused after the real-world miss; this
+bounded correction remains unpublished and undeployed pending full validation.
 
 ## Other planned work
 

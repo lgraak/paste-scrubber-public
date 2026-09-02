@@ -22,11 +22,12 @@ const (
 	ownedAssignmentRuleID = "paste-scrubber-generic-secret-assignment"
 )
 
-const secretBearingKeyPattern = `(?:[a-z0-9]+[_.-])*(?:password|passwd|passphrase|client[_.-]secret|secret[_.-]key|application[_.-]key|api[_.-]key|api[_.-]token|access[_.-]token|auth[_.-]token|refresh[_.-]token|private[_.-]key|credentials?|[a-z0-9]+[_.-]secret)`
+const secretBearingKeyPattern = `(?:[a-z0-9]+[_.-])*(?:password|passwd|passphrase|pass|client[_.-]secret|secret[_.-]key|application[_.-]key|api[_.-]key|api[_.-]token|access[_.-]token|auth[_.-]token|refresh[_.-]token|private[_.-]key|credentials?|[a-z0-9]+[_.-]secret)`
 const benignSecretKeySuffixPattern = `(?:_[0-9]{8})?`
+const unquotedSecretValuePattern = `(?:[^\s#;,"'}\]\r\n$][^\s#;,"'}\]\r\n]*|\$[^{\s#;,"'}\]\r\n][^\s#;,"'}\]\r\n]*)`
 
 var ownedAssignmentRegex = gitleaksregexp.MustCompile(
-	`(?im)^[\t ]*(?:"` + secretBearingKeyPattern + benignSecretKeySuffixPattern + `"|'` + secretBearingKeyPattern + benignSecretKeySuffixPattern + `'|` + secretBearingKeyPattern + benignSecretKeySuffixPattern + `)[\t ]*(?:=|:)[\t ]*(?:"((?:\\.|[^"\\\r\n])+?)"|'((?:\\.|[^'\\\r\n])+?)'|([^\s#;,"'}\]\r\n]+))`,
+	`(?im)^[\t ]*(?:-[\t ]+)?(?:"` + secretBearingKeyPattern + benignSecretKeySuffixPattern + `"|'` + secretBearingKeyPattern + benignSecretKeySuffixPattern + `'|` + secretBearingKeyPattern + benignSecretKeySuffixPattern + `)[\t ]*(?:=|:)[\t ]*(?:"((?:\\.|[^"\\\r\n])+?)"|'((?:\\.|[^'\\\r\n])+?)'|(` + unquotedSecretValuePattern + `))`,
 )
 
 type ruleCount struct {

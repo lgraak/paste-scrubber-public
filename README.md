@@ -12,7 +12,9 @@ an AI assistant, issue tracker, chat, email, or another external destination.
 
 The repository currently contains the unpublished v1.0.3 security-correction
 candidate. It adds a 60-second total request-body deadline and a digest-bound
-release gate. No v1.0.3 image or release is implied by this source state.
+release gate, and corrects the owned assignment rule for Docker Compose
+list-form environment entries and terminal `PASS` key segments. No v1.0.3
+image or release is implied by this source state.
 
 ![Paste Scrubber v1.0.2 showing separate Secrets and Context review areas](assets/screenshots/paste-scrubber-v1.0.2.png)
 
@@ -28,6 +30,7 @@ Paste -> Scan -> Review Secrets + Context -> Copy onward if comfortable -> Destr
 | Property | What it means |
 | --- | --- |
 | Gitleaks-backed secret detection | A pinned Gitleaks v8.30.1 rule corpus is the primary secret scanner. |
+| Compose assignment coverage | The narrow owned rule recognizes literal secret values in mapping and list-form environment assignments, including terminal `PASSWORD` and `PASS` key segments. |
 | Exact source preservation | Scanning reports ranges in the original text; it does not parse or rewrite it. |
 | Context warnings | Potentially identifying addresses, paths, domains, and related text are shown separately. |
 | Fail closed | A failed or unavailable primary secret scanner cannot produce a clean result. |

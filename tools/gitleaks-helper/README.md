@@ -19,17 +19,27 @@ unprovable range fails closed.
 
 The owned `paste-scrubber-generic-secret-assignment` rule recognizes only
 line-initial equals/colon assignments whose complete identifier ends in an
-approved password, passphrase, key, token, credential, or segmented
+approved password, pass, passphrase, key, token, credential, or segmented
 `*_secret` concept. It captures the exact plain or quoted single-line value
 without an entropy floor. One optional `_[0-9]{8}` suffix is allowed after the
 strong identifier. The digits are not calendar-validated; `_v2`, `_version2`,
 arbitrary trailing identifiers, and broad metadata words are rejected. A
 `vault_` prefix alone is not secret-bearing.
 
+The v1.0.3 Compose correction permits one indentation-following `-` plus
+whitespace only when it precedes an otherwise valid equals/colon assignment.
+It also treats `pass` as a complete terminal credential-bearing key segment,
+covering `DATABASE_PASS`, `DB_PASS`, `IPAM_DATABASE_PASS`, and `SMTP_PASS`.
+Substring and trailing-metadata forms such as `BYPASS_MODE`, `PASS_COUNT`, and
+`PASS_THROUGH` remain outside the grammar. Interpolation references beginning
+`${` remain suppressed rather than being reported with a partial scalar span.
+The grammar remains line-oriented and format-neutral; it does not parse YAML or
+make arbitrary list items secret-bearing.
+
 The owned rule's accepted regex-corpus SHA-256 is:
 
 ```text
-9d334d3bce81ef4730c8a4e8d91c1fe817cbbc33e0ac7fb787a88b9c16721cf6
+baf9d9ac69feeaa7539c6884bc81406f03ba0945fbbbcb2a90219e089748b5c0
 ```
 
 ## Validation

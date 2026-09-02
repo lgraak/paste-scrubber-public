@@ -13,7 +13,8 @@ assistants. Paste Scrubber provides a local review boundary before that step.
 3. The pinned Gitleaks v8.30.1 corpus scans the whole buffer in one helper
    invocation. A Paste Scrubber-owned generic secret-assignment rule adds
    narrow coverage for strongly secret-bearing identifiers, including an
-   optional eight-digit dated suffix.
+   optional eight-digit dated suffix, Docker Compose list-form assignments,
+   and complete terminal `PASS` credential segments.
 4. Supplemental custom Tier 1 detectors add high-confidence secret shapes.
 5. Tier 2 detectors report advisory context such as addresses, domains, and
    paths.

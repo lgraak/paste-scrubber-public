@@ -303,6 +303,63 @@ def test_dated_low_entropy_assignments_preserve_owned_provenance_and_exact_spans
     assert all(value not in repr(findings) for value in expected)
 
 
+def test_compose_environment_assignments_use_owned_rule_with_exact_spans() -> None:
+    from paste_scrubber.scanner import scan_text
+
+    word = secrets.choice(("moss", "fern", "clay", "reed"))
+    values = tuple(f"runtime-{word}-{index}" for index in range(4))
+    source = (
+        "😀 before\r\nservices:\n  example:\r\n    environment:\n"
+        f"      - MYSQL_ROOT_PASSWORD={values[0]}\r\n"
+        f"      - IPAM_DATABASE_PASS = '{values[1]}'\n"
+        f'      MYSQL_ROOT_PASSWORD: "{values[2]}"\r\n'
+        f"      IPAM_DATABASE_PASS: {values[3]}"
+    )
+    original = source[:]
+    findings = scan_text(source)
+    owned = [
+        finding
+        for finding in findings
+        if finding["kind"] == "gitleaks:paste-scrubber-generic-secret-assignment"
+    ]
+
+    assert source == original
+    assert len(owned) == len(values)
+    expected_ranges = []
+    for value in values:
+        byte_start = source.encode().index(value.encode())
+        character_start = len(source.encode()[:byte_start].decode())
+        utf16_start = len(source[:character_start].encode("utf-16-le")) // 2
+        expected_ranges.append((utf16_start, utf16_start + len(value)))
+    assert [(item["start"], item["end"]) for item in owned] == expected_ranges
+    assert all(value not in repr(findings) for value in values)
+
+
+def test_compose_pass_metadata_and_unrelated_list_items_remain_negative() -> None:
+    from paste_scrubber.scanner import scan_text
+
+    source = "\n".join(
+        (
+            "PASS_COUNT=3",
+            "PASS_THROUGH=false",
+            "BYPASS_MODE=true",
+            "PASSWORD_POLICY_ENABLED=true",
+            "PASSWORD_MIN_LENGTH=16",
+            "- PASS_COUNT=3",
+            "- PASS_THROUGH=false",
+            "- BYPASS_MODE: true",
+            "- PASSWORD_POLICY_ENABLED=true",
+            "- PASSWORD_MIN_LENGTH: 16",
+            "- ordinary list content",
+        )
+    )
+    findings = scan_text(source)
+    assert not any(
+        finding["kind"] == "gitleaks:paste-scrubber-generic-secret-assignment"
+        for finding in findings
+    )
+
+
 def test_dated_assignment_metadata_and_identifiers_are_not_owned_secrets() -> None:
     from paste_scrubber.scanner import scan_text
 

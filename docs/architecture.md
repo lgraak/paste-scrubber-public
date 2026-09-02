@@ -39,6 +39,17 @@ It does not use submitted-content temporary files or a Gitleaks report file.
 The Python parent bounds concurrency, queue time, runtime, output, and finding
 work, validates every result and range, and fails closed.
 
+The v1.0.3 Compose coverage correction extends the same owned rule at two
+bounded grammar points. After indentation, one optional list-item marker may
+precede an otherwise valid equals/colon assignment. A complete terminal `pass`
+segment is credential-bearing, so `DATABASE_PASS`, `DB_PASS`,
+`IPAM_DATABASE_PASS`, and `SMTP_PASS` are supported without treating
+`PASS_COUNT`, `PASS_THROUGH`, `BYPASS_MODE`, policy/length metadata, or an
+embedded `pass` substring as a credential. Interpolation references beginning
+`${` remain suppressed. The value captures, exact-span reconstruction,
+Strategy B, upstream corpus, helper protocol, limits, and trust boundaries do
+not change; this remains a line-oriented source-text rule, not a YAML parser.
+
 The public container is multi-stage, non-root, and contains the helper's
 required upstream Gitleaks license. The default Compose boundary publishes the
 application only on `127.0.0.1:8080` with no persistent mounts.

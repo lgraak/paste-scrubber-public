@@ -27,6 +27,16 @@ chat, or other destination is outside the trusted review boundary.
 | Runtime escape or host modification | Non-root image, read-only filesystem, all capabilities dropped, no-new-privileges, no mounts. |
 | Accidental network exposure | Compose binds only to `127.0.0.1` by default. |
 
+The v1.0.3 Compose coverage correction adds no parser, input source, or trust
+boundary. It accepts one optional indentation-following list marker before an
+otherwise valid assignment and recognizes `pass` only as a complete terminal
+credential-bearing key segment. RE2 remains linear-time, input and finding work
+remain bounded, and the value capture groups and Strategy B coordinates remain
+unchanged. Arbitrary list contents, embedded `pass` substrings, policy/count/
+length metadata, and `${...}` interpolation references remain negative. This
+improves advisory recall for literal low-entropy Compose secrets without
+claiming complete structured-text detection.
+
 ## Residual risk
 
 Detection is probabilistic and incomplete. A compromised browser, host,

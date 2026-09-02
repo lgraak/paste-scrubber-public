@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -23,6 +24,16 @@ const (
 	syntheticGitHubPAT  = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1m2N3p4Q5r6S7t8"
 	syntheticSonarToken = "sqp_" + "A1b2C3d4E5f6G7h8I9j0K1m2N3p4Q5r6S7t8"
 )
+
+func runtimeLowEntropySecret(t *testing.T) string {
+	t.Helper()
+	var choice [1]byte
+	if _, err := rand.Read(choice[:]); err != nil {
+		t.Fatal("generate runtime synthetic secret")
+	}
+	word := []string{"moss", "fern", "clay", "reed"}[int(choice[0])%4]
+	return "runtime-" + word + "-" + word
+}
 
 func TestHelperSubprocess(t *testing.T) {
 	if os.Getenv("PASTE_SCRUBBER_GITLEAKS_HELPER_TEST_PROCESS") != "1" {
@@ -311,19 +322,114 @@ func TestOwnedAssignmentRuleCoversDatedStrongKeysWithExactCoordinates(t *testing
 	}
 }
 
+func TestOwnedAssignmentRuleCoversComposeListMappingAndPassKeysWithExactCoordinates(t *testing.T) {
+	duplicateValue := runtimeLowEntropySecret(t)
+	tests := []struct {
+		line  string
+		value string
+	}{
+		{line: "      - MYSQL_ROOT_PASSWORD=" + runtimeLowEntropySecret(t), value: ""},
+		{line: "      MYSQL_ROOT_PASSWORD: \"" + runtimeLowEntropySecret(t) + "\"", value: ""},
+		{line: "      - IPAM_DATABASE_PASS = '" + runtimeLowEntropySecret(t) + "'", value: ""},
+		{line: "      IPAM_DATABASE_PASS: " + runtimeLowEntropySecret(t), value: ""},
+		{line: "\t- DB_PASS=" + duplicateValue, value: duplicateValue},
+		{line: "\t- DB_PASS=" + duplicateValue, value: duplicateValue},
+		{line: "SMTP_PASS: '" + runtimeLowEntropySecret(t) + "'", value: ""},
+		{line: "  - CLIENT_SECRET: \"" + runtimeLowEntropySecret(t) + "\"", value: ""},
+		{line: "API_TOKEN = " + runtimeLowEntropySecret(t), value: ""},
+		{line: "- SECRET_KEY=" + runtimeLowEntropySecret(t), value: ""},
+		{line: "- MYSQL_ROOT_PASSWORD_20260814 = \"" + runtimeLowEntropySecret(t) + "\"", value: ""},
+	}
+	for index := range tests {
+		if tests[index].value != "" {
+			continue
+		}
+		valueStart := strings.Index(tests[index].line, "runtime-")
+		if valueStart < 0 {
+			t.Fatalf("fixture %d has no runtime synthetic value", index)
+		}
+		valueEnd := valueStart
+		for valueEnd < len(tests[index].line) && tests[index].line[valueEnd] != '\'' && tests[index].line[valueEnd] != '"' {
+			valueEnd++
+		}
+		tests[index].value = tests[index].line[valueStart:valueEnd]
+	}
+
+	separators := []string{"\r\n", "\n", "\r\n"}
+	var source strings.Builder
+	source.WriteString("😀雪e\u0301\r\nservices:\n  example:\r\n    environment:\n")
+	want := make([]findingSpan, 0, len(tests))
+	for index, tt := range tests {
+		if index > 0 {
+			source.WriteString(separators[index%len(separators)])
+		}
+		lineStart := source.Len()
+		source.WriteString(tt.line)
+		valueOffset := strings.Index(tt.line, tt.value)
+		if valueOffset < 0 {
+			t.Fatalf("fixture %d does not contain its synthetic value", index)
+		}
+		byteStart := lineStart + valueOffset
+		utf16Start := len(utf16.Encode([]rune(source.String()[:byteStart])))
+		want = append(want, findingSpan{
+			RuleID:     ownedAssignmentRuleID,
+			ByteStart:  byteStart,
+			ByteEnd:    byteStart + len(tt.value),
+			UTF16Start: utf16Start,
+			UTF16End:   utf16Start + len(tt.value),
+		})
+	}
+
+	input := []byte(source.String())
+	result := invokeHelper(t, input)
+	if result.exitCode != 0 {
+		t.Fatalf("helper exit code = %d, want 0", result.exitCode)
+	}
+	var got response
+	if err := json.Unmarshal([]byte(result.stdout), &got); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	owned := make([]findingSpan, 0, len(tests))
+	for _, finding := range got.Findings {
+		if finding.RuleID == ownedAssignmentRuleID {
+			owned = append(owned, finding)
+		}
+	}
+	if !reflect.DeepEqual(owned, want) {
+		t.Fatalf("owned finding coordinates differ: got %#v, want %#v", owned, want)
+	}
+}
+
 func TestOwnedAssignmentRuleCorpusIdentity(t *testing.T) {
 	got := fmt.Sprintf("%x", sha256.Sum256([]byte(ownedAssignmentRegex.String())))
-	const want = "9d334d3bce81ef4730c8a4e8d91c1fe817cbbc33e0ac7fb787a88b9c16721cf6"
+	const want = "baf9d9ac69feeaa7539c6884bc81406f03ba0945fbbbcb2a90219e089748b5c0"
 	if got != want {
 		t.Fatalf("owned rule corpus SHA-256 = %s, want %s", got, want)
 	}
 }
 
-func TestOwnedAssignmentRuleRetainsPlaceholderPolicyForDatedKeys(t *testing.T) {
-	values := []string{"Redacted", "REDACTED", "<redacted>", "example", "null", "true", "false"}
-	input := make([]string, 0, len(values)*2)
+func TestOwnedAssignmentRuleRetainsPlaceholderPolicyForDatedAndComposeKeys(t *testing.T) {
+	values := []string{
+		"YOUR_MYSQL_ROOT_PASSWORD",
+		"YOUR_PHPIPAM_DB_PASSWORD",
+		"Redacted",
+		"REDACTED",
+		"<redacted>",
+		"example",
+		"${COMPOSE_SECRET}",
+		"null",
+		"true",
+		"false",
+	}
+	input := make([]string, 0, len(values)*4)
 	for _, value := range values {
-		input = append(input, "password = "+value, "password_20260814 = "+value)
+		input = append(
+			input,
+			"password = "+value,
+			"password_20260814 = "+value,
+			"- MYSQL_ROOT_PASSWORD="+value,
+			"- IPAM_DATABASE_PASS="+value,
+		)
 	}
 	result := invokeHelper(t, []byte(strings.Join(input, "\n")))
 	if result.exitCode != 0 {
@@ -342,7 +448,14 @@ func TestOwnedAssignmentRuleRetainsPlaceholderPolicyForDatedKeys(t *testing.T) {
 		selected := strings.Join(input, "\n")[finding.ByteStart:finding.ByteEnd]
 		counts[selected]++
 	}
-	want := map[string]int{"Redacted": 2, "REDACTED": 2, "<redacted>": 2, "example": 2}
+	want := map[string]int{
+		"YOUR_MYSQL_ROOT_PASSWORD": 4,
+		"YOUR_PHPIPAM_DB_PASSWORD": 4,
+		"Redacted":                 4,
+		"REDACTED":                 4,
+		"<redacted>":               4,
+		"example":                  4,
+	}
 	if !reflect.DeepEqual(counts, want) {
 		t.Fatalf("placeholder findings = %#v, want %#v", counts, want)
 	}
@@ -370,6 +483,17 @@ func TestOwnedAssignmentRuleRejectsWeakKeysAndVaultProvenanceAlone(t *testing.T)
 		`vault_example_service_client_id = identifier`,
 		`password_v2 = value`,
 		`password_version2 = value`,
+		`PASS_COUNT = 3`,
+		`PASS_THROUGH = false`,
+		`BYPASS_MODE = true`,
+		`PASSWORD_POLICY_ENABLED = true`,
+		`PASSWORD_MIN_LENGTH = 16`,
+		`- PASS_COUNT=3`,
+		`- PASS_THROUGH=false`,
+		`- BYPASS_MODE: true`,
+		`- PASSWORD_POLICY_ENABLED=true`,
+		`- PASSWORD_MIN_LENGTH: 16`,
+		`- ordinary list content`,
 		`password_20260814 = "unterminated`,
 		`password_20260814 = 'unterminated`,
 		`"password_20260814 = value`,
@@ -388,6 +512,42 @@ func TestOwnedAssignmentRuleRejectsWeakKeysAndVaultProvenanceAlone(t *testing.T)
 		if finding.RuleID == ownedAssignmentRuleID {
 			t.Fatalf("weak contextual input produced owned finding: %#v", finding)
 		}
+	}
+}
+
+func TestOwnedAssignmentRuleRejectsMaximumBenignPassMetadataCorpus(t *testing.T) {
+	benign := []byte(strings.Join([]string{
+		"- PASS_COUNT=3",
+		"- PASS_THROUGH=false",
+		"- BYPASS_MODE=true",
+		"- PASSWORD_POLICY_ENABLED=true",
+		"- PASSWORD_MIN_LENGTH=16",
+	}, "\n") + "\n")
+	input := bytes.Repeat(benign, maxInputBytes/len(benign)+1)
+	input = input[:maxInputBytes]
+	result := invokeHelper(t, input)
+	if result.exitCode != 0 {
+		t.Fatalf("helper exit code = %d, want 0", result.exitCode)
+	}
+	var got response
+	if err := json.Unmarshal([]byte(result.stdout), &got); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	for _, finding := range got.Findings {
+		if finding.RuleID == ownedAssignmentRuleID {
+			t.Fatal("maximum benign metadata corpus produced an owned finding")
+		}
+	}
+}
+
+func TestOwnedAssignmentFindingDensityFailsClosedBeforeMetadataOverflow(t *testing.T) {
+	input := []byte(strings.Repeat("- DB_PASS=low-value\n", 8_192))
+	result := invokeHelper(t, input)
+	if result.exitCode != 3 {
+		t.Fatalf("helper exit code = %d, want content-free metadata overflow", result.exitCode)
+	}
+	if result.stdout != "" || result.stderr != "" {
+		t.Fatal("finding-density overflow emitted output")
 	}
 }
 
